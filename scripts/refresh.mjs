@@ -1,6 +1,7 @@
 // Rebuilds data/projects.json and public/covers from public GitHub data.
 // Needs a signed-in `gh`, or GITHUB_TOKEN. Run: pnpm refresh
 import { execFileSync } from "node:child_process"
+import { existsSync } from "node:fs"
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises"
 import sharp from "sharp"
 import { categorize } from "./categorize.mjs"
@@ -12,6 +13,7 @@ const COVERS = new URL("../public/covers/", import.meta.url)
 const readJson = async path => JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"))
 const overrides = await readJson("../data/overrides.json")
 const include = await readJson("../data/include.json")
+const before = new Map((await readJson("../data/projects.json").catch(() => ({ projects: [] }))).projects.map(p => [p.id, p]))
 
 async function pooled(items, size, work) {
   const out = new Array(items.length)
@@ -69,10 +71,13 @@ async function inkIsDark(input) {
   return solid < data.length / 4 * 0.45 && dark > solid * 0.3
 }
 
+// Returns null when there is no usable picture, undefined when a download failed and we can't tell.
 async function makeCover(urls, file) {
+  let failed = false
   for (const url of urls) {
     try {
-      const res = await get(url)
+      const res = await get(url).catch(() => null)
+      if (!res || res.status === 429 || res.status >= 500) { failed = true; continue }
       if (!res.ok || Number(res.headers.get("content-length")) > 15e6) continue
       const input = Buffer.from(await res.arrayBuffer())
       if (input.length > 15e6) continue
@@ -89,7 +94,7 @@ async function makeCover(urls, file) {
       return { file, width: out.info.width, height: out.info.height }
     } catch {}
   }
-  return null
+  return failed ? undefined : null
 }
 
 const source = await (await get(SOURCE)).json()
@@ -111,14 +116,20 @@ const projects = (await pooled(picked, 12, async (r, i) => {
   if (!g || g.isPrivate || g.isArchived || overrides.hide.includes(g.nameWithOwner) || seen.has(g.nameWithOwner)) return null
   seen.add(g.nameWithOwner)
   const id = g.nameWithOwner
-  let readme = "", path = "README.md"
+  let readme = "", path = "README.md", unread = false
   try {
     const res = await get(`https://api.github.com/repos/${id}/readme`, { headers })
     if (res.ok) { const j = await res.json(); path = j.path; readme = Buffer.from(j.content, "base64").toString("utf8") }
-  } catch {}
+    else unread = res.status !== 404
+  } catch { unread = true }
   const urls = imageUrls(readme, id, path)
   if (g.usesCustomOpenGraphImage) urls.unshift(g.openGraphImageUrl)
-  const cover = overrides.noCover.includes(id) ? null : await makeCover(urls, `${id.replace("/", "--").toLowerCase()}.webp`)
+  let cover = overrides.noCover.includes(id) ? null : await makeCover(urls, `${id.replace("/", "--").toLowerCase()}.webp`)
+  // A failed download shouldn't cost a project the picture it already has.
+  if (cover === undefined || (cover === null && unread)) {
+    const old = before.get(id)?.cover
+    cover = old && existsSync(new URL(old.file, COVERS)) ? old : null
+  }
   const topics = g.repositoryTopics.nodes.map(n => n.topic.name)
   const home = /^https?:\/\//.test(g.homepageUrl ?? "") && !/^https?:\/\/(www\.)?(github\.com|blood-lang\.org\/?$)/.test(g.homepageUrl) ? g.homepageUrl : null
   return {

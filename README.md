@@ -11,7 +11,7 @@ pnpm refresh   # fetch projects and covers again; needs `gh auth login` or GITHU
 
 ## Publishing
 
-`.github/workflows/publish.yml` publishes to Cloudflare Pages on every push to `main`. Every six hours it also runs `pnpm refresh` and commits what changed. Run it by hand from the Actions tab to do the same right away. It needs the `CLOUDFLARE_API_TOKEN` secret (permission: Cloudflare Pages, Edit) and the `CLOUDFLARE_ACCOUNT_ID` variable.
+`.github/workflows/publish.yml` publishes to Cloudflare Pages on every push to `main`. Every hour it also runs `pnpm refresh` and commits what changed. Run it by hand from the Actions tab to do the same right away. It needs the `CLOUDFLARE_API_TOKEN` secret (permission: Cloudflare Pages, Edit) and the `CLOUDFLARE_ACCOUNT_ID` variable.
 
 ## For agents
 

@@ -7,26 +7,31 @@ on:
     - cron: "17 * * * *"
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: publish
   cancel-in-progress: false
 
+# Three jobs on three machines, so the one that opens other people's pictures
+# never holds a token that can push code or publish the site.
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # No dependency cache: the deploy job must not read files this one wrote.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: pnpm
+          package-manager-cache: false
       - run: pnpm install --frozen-lockfile
 
       - name: Fetch projects
@@ -37,10 +42,49 @@ jobs:
 
       - run: pnpm build
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: dist
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'push'
+        with:
+          name: projects
+          path: |
+            data/projects.json
+            public/covers
+          retention-days: 1
+          if-no-files-found: error
+
+  # Commits data only. It runs nothing from the project or its dependencies.
+  save:
+    if: github.event_name != 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: projects
+          path: ${{ runner.temp }}/projects
       # A push made with this token doesn't start another run, so this can't loop.
       - name: Save what changed
-        if: github.event_name != 'push'
         run: |
+          new="$RUNNER_TEMP/projects"
+          jq -e '.projects | length > 100' "$new/data/projects.json" > /dev/null
+          if [ -n "$(find "$new" ! -type d ! -type f)" ] || [ -n "$(find "$new/public/covers" -type f ! -name '*.webp')" ]; then
+            echo "Unexpected files in the refresh" >&2
+            exit 1
+          fi
+          cp "$new/data/projects.json" data/projects.json
+          rsync -r --delete "$new/public/covers/" public/covers/
           git add data/projects.json public/covers
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
@@ -49,8 +93,32 @@ jobs:
           git pull --rebase origin main
           git push origin HEAD:main
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://bloodawesome.pages.dev
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: dist
       - name: Publish to Cloudflare Pages
-        run: pnpm dlx wrangler@4.177.0 pages deploy dist --project-name bloodawesome --branch main
+        run: pnpm exec wrangler pages deploy dist --project-name bloodawesome --branch main
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -1,0 +1,32 @@
+name: Add or fix a project
+description: Suggest a missing project, or correct one that's listed.
+title: "Project: "
+body:
+  - type: input
+    id: repo
+    attributes:
+      label: Repository
+      placeholder: https://github.com/owner/name
+    validations:
+      required: true
+  - type: dropdown
+    id: what
+    attributes:
+      label: What should change?
+      options:
+        - Add it
+        - Move it to another category
+        - Remove its picture
+        - Remove it from the site
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      description: Only if you're adding or moving it.
+      options: [Apps, Games, AI, Terminal, Dev tools, Web, Data, Libraries, Learn, Other]
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?

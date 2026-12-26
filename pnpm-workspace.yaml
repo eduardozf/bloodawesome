@@ -1,0 +1,4 @@
+# Neither needs its install script: both ship ready binaries for each platform.
+allowBuilds:
+  esbuild: false
+  workerd: false

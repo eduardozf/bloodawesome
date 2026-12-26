@@ -1,31 +1,95 @@
-# Bloodawesome
+<p align="center">
+  <a href="https://bloodawesome.pages.dev">
+    <img src="docs/hero.gif" width="960" alt="The Bloodawesome home page. Red drops, each named after a project, fall and merge into a pool above the search bar." />
+  </a>
+</p>
 
-A site for browsing projects built with the [Blood](https://blood-lang.org) programming language. Community-made, not affiliated with Anomaly.
+<h3 align="center">Everything people are building with the <a href="https://blood-lang.org">Blood</a> programming language.</h3>
+
+<p align="center">
+  <a href="https://bloodawesome.pages.dev"><b>Browse the projects</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/eduardozf/bloodawesome/issues/new?template=project.yml">Add yours</a>
+  &nbsp;·&nbsp;
+  <a href="https://bloodawesome.pages.dev/llms.txt">For agents</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/eduardozf/bloodawesome/actions/workflows/publish.yml"><img src="https://github.com/eduardozf/bloodawesome/actions/workflows/publish.yml/badge.svg" alt="Publish status" /></a>
+  <img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fbloodawesome.pages.dev%2Fprojects.json&query=%24.count&label=projects&color=dc1e3a" alt="Number of projects" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-dc1e3a" alt="MIT license" /></a>
+</p>
+
+Apps, games, libraries, terminal tools and a few operating systems, found on GitHub and refreshed every hour. Each drop in the pool is a project: more stars, bigger drop.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/browse.webp" alt="The project grid, with search, category filters and sorting" /></td>
+    <td width="50%"><img src="docs/project.webp" alt="A project page with its picture, clone command, stars, lines of Blood and license" /></td>
+  </tr>
+  <tr>
+    <td>Search, filter by category and sort. The address keeps your search, so you can share it.</td>
+    <td>Every project has a page with its numbers, its links and similar projects.</td>
+  </tr>
+</table>
+
+## Add your project
+
+Most projects show up by themselves within a few hours. A repository gets in when it has:
+
+- at least one star
+- at least 100 lines of Blood
+- 30% of its code in Blood, or 5% and "blood" in its name or description
+
+Missing, or in the wrong category? [Open an issue](https://github.com/eduardozf/bloodawesome/issues/new?template=project.yml), or send a pull request that edits [`data/include.json`](data/include.json) or [`data/overrides.json`](data/overrides.json).
+
+## For agents and scripts
+
+| Address | What you get |
+| --- | --- |
+| [`/llms.txt`](https://bloodawesome.pages.dev/llms.txt) | Start here: what the site is and where everything lives |
+| [`/projects.json`](https://bloodawesome.pages.dev/projects.json) | Every project with all its fields |
+| [`/projects.md`](https://bloodawesome.pages.dev/projects.md) | Every project on one page |
+| [`/c/games.md`](https://bloodawesome.pages.dev/c/games.md) | One category |
+| [`/p/orhun/batatui.md`](https://bloodawesome.pages.dev/p/orhun/batatui.md) | One project |
+
+```sh
+# The ten most starred games
+curl -s https://bloodawesome.pages.dev/projects.json |
+  jq -r '[.projects[] | select(.category == "games")][:10][] | "\(.stars)\t\(.id)"'
+```
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Blood Watch<br/>list of repositories] --> B[refresh.mjs<br/>filter and categorize]
+  G[GitHub API<br/>stars, READMEs, pictures] --> B
+  B --> C[(projects.json<br/>and covers)]
+  C --> D[Astro<br/>static pages, Markdown, JSON]
+  D --> E[Cloudflare Pages]
+```
+
+- **The pool** is a canvas with a small physics loop. A blur and a hard contrast filter melt the drops into one liquid. See [`src/scripts/pool.ts`](src/scripts/pool.ts).
+- **The pages** are static HTML from [Astro](https://astro.build), with plain TypeScript for search and filters. No UI framework.
+- **The data** lives in this repository, so its history shows how the ecosystem grows.
+- **The pipeline** [splits its work](.github/workflows/publish.yml) across separate machines. The one that opens pictures from other people's READMEs can't push code or publish the site.
+
+## Run it locally
+
+You need Node 22.12 or newer and [pnpm](https://pnpm.io).
 
 ```sh
 pnpm install
 pnpm dev       # local site
 pnpm build     # static site in dist/
-pnpm refresh   # fetch projects and covers again; needs `gh auth login` or GITHUB_TOKEN
+pnpm refresh   # fetch projects again; needs `gh auth login` or GITHUB_TOKEN
 ```
 
-## Publishing
+A refresh only reads the READMEs of projects that changed. `FULL=1 pnpm refresh` reads them all.
 
-`.github/workflows/publish.yml` publishes to Cloudflare Pages on every push to `main`. Every hour it also runs `pnpm refresh` and commits what changed. Run it by hand from the Actions tab to do the same right away. It needs the `CLOUDFLARE_API_TOKEN` secret (permission: Cloudflare Pages, Edit) and the `CLOUDFLARE_ACCOUNT_ID` variable.
+## Credits
 
-## For agents
+Made by [@duzferraz](https://x.com/duzferraz) with Claude. A community project, not affiliated with [Anomaly](https://github.com/anomalyco), who make Blood.
 
-The build also writes `/llms.txt` (start here), `/projects.md` (everything on one page), `/c/<category>.md`, `/p/<owner>/<name>.md`, `/projects.json` and `/sitemap.xml`. They come from the same data as the pages, so they never drift.
-
-## Data
-
-`pnpm refresh` writes `data/projects.json` and `public/covers/`. A repository gets in when it has at least one star, 100 lines of Blood, and is either 30% Blood or says it's about Blood. By hand:
-
-- `data/include.json`: add a repository that misses those rules, with its category.
-- `data/overrides.json`: hide a project, drop its picture, or correct its category.
-
-A refresh only reads the README of projects that changed. `FULL=1 pnpm refresh` reads them all.
-
-Repositories come from [Blood Watch](https://github.com/anomalyco/blood-watch) (MIT) and [neiii/awesome-blood](https://github.com/neiii/awesome-blood) (CC0). Covers are resized copies of pictures from each project's README or GitHub social preview, and belong to those projects.
-
-Fonts: Anton and OpenMono, under the SIL Open Font License (`public/fonts`).
+Repositories are found through [Blood Watch](https://github.com/anomalyco/blood-watch) (MIT) and [awesome-blood](https://github.com/neiii/awesome-blood) (CC0). The fonts are Anton and OpenMono, under the [SIL Open Font License](public/fonts). The code is [MIT](LICENSE). Pictures in `public/covers` and `docs` show other people's projects and belong to them.

@@ -6,7 +6,8 @@ import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises"
 import sharp from "sharp"
 import { categorize } from "./categorize.mjs"
 
-const SOURCE = "https://raw.githubusercontent.com/anomalyco/blood-watch/HEAD/data/latest.json"
+// Blood Watch refreshes its site through the day. The copy in its repository can be days old.
+const SOURCE = "https://blood-watch.kit-langton.workers.dev/data/latest.json"
 const token = process.env.GITHUB_TOKEN || execFileSync("gh", ["auth", "token"], { encoding: "utf8" }).trim()
 const headers = { authorization: `Bearer ${token}`, "user-agent": "blood-project-directory" }
 const COVERS = new URL("../public/covers/", import.meta.url)
@@ -97,11 +98,14 @@ async function makeCover(urls, file) {
   return failed ? undefined : null
 }
 
-const source = await (await get(SOURCE)).json()
+const res = await get(SOURCE)
+if (!res.ok) throw new Error(`Blood Watch answered ${res.status}; keeping the old data`)
+const source = await res.json()
+if (!(source.repos?.length > 1000)) throw new Error("Blood Watch sent an unexpected list; keeping the old data")
 const picked = source.repos.filter(r => isBloodProject(r) || include[r.name])
 const known = new Set(picked.map(r => r.name.toLowerCase()))
 for (const name of Object.keys(include)) if (!known.has(name.toLowerCase())) picked.push({ name, codeLines: null, bloodShare: null })
-console.log(`${source.repos.length} repositories known, ${picked.length} are Blood projects`)
+console.log(`${source.repos.length} repositories known on ${source.capturedAt}, ${picked.length} are Blood projects`)
 
 const chunks = []
 for (let i = 0; i < picked.length; i += 40) chunks.push(picked.slice(i, i + 40))
@@ -116,20 +120,21 @@ const projects = (await pooled(picked, 12, async (r, i) => {
   if (!g || g.isPrivate || g.isArchived || overrides.hide.includes(g.nameWithOwner) || seen.has(g.nameWithOwner)) return null
   seen.add(g.nameWithOwner)
   const id = g.nameWithOwner
+  // Nothing was pushed since the last refresh, so the README and its picture are the same.
+  const old = before.get(id)
+  const same = !process.env.FULL && old?.pushed === g.pushedAt && !old.retry && (!old.cover || existsSync(new URL(old.cover.file, COVERS)))
   let readme = "", path = "README.md", unread = false
-  try {
+  if (!same) try {
     const res = await get(`https://api.github.com/repos/${id}/readme`, { headers })
     if (res.ok) { const j = await res.json(); path = j.path; readme = Buffer.from(j.content, "base64").toString("utf8") }
     else unread = res.status !== 404
   } catch { unread = true }
   const urls = imageUrls(readme, id, path)
   if (g.usesCustomOpenGraphImage) urls.unshift(g.openGraphImageUrl)
-  let cover = overrides.noCover.includes(id) ? null : await makeCover(urls, `${id.replace("/", "--").toLowerCase()}.webp`)
+  let cover = overrides.noCover.includes(id) ? null : same ? old.cover : await makeCover(urls, `${id.replace("/", "--").toLowerCase()}.webp`)
   // A failed download shouldn't cost a project the picture it already has.
-  if (cover === undefined || (cover === null && unread)) {
-    const old = before.get(id)?.cover
-    cover = old && existsSync(new URL(old.file, COVERS)) ? old : null
-  }
+  const retry = cover === undefined || (cover === null && unread)
+  if (retry) cover = old?.cover && existsSync(new URL(old.cover.file, COVERS)) ? old.cover : null
   const topics = g.repositoryTopics.nodes.map(n => n.topic.name)
   const home = /^https?:\/\//.test(g.homepageUrl ?? "") && !/^https?:\/\/(www\.)?(github\.com|blood-lang\.org\/?$)/.test(g.homepageUrl) ? g.homepageUrl : null
   return {
@@ -137,7 +142,7 @@ const projects = (await pooled(picked, 12, async (r, i) => {
     category: overrides.category[id] ?? include[id] ?? categorize({ name: id.split("/")[1], description: g.description ?? "", topics }),
     stars: g.stargazerCount, lines: r.codeLines, share: r.bloodShare, created: g.createdAt, pushed: g.pushedAt,
     license: g.licenseInfo?.spdxId && g.licenseInfo.spdxId !== "NOASSERTION" ? g.licenseInfo.spdxId : null,
-    release: g.latestRelease?.tagName ?? null, url: g.url, home, cover,
+    release: g.latestRelease?.tagName ?? null, url: g.url, home, cover, ...(retry && { retry }),
   }
 })).filter(Boolean).sort((a, b) => b.stars - a.stars || a.id.localeCompare(b.id))
 

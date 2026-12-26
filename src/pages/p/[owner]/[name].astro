@@ -19,7 +19,9 @@ const facts = [
   ["License", p.license ?? "None found"],
 ].filter(Boolean) as [string, string][]
 ---
-<Page title={`${p.name} by ${p.owner} | Bloodawesome`} description={p.description ?? `${p.name}, a project written in Blood.`}>
+<Page title={`${p.name} by ${p.owner} | Bloodawesome`} description={p.description ?? `${p.name}, a project written in Blood.`}
+  markdown={`/p/${p.id}.md`}
+  data={{ "@context": "https://schema.org", "@type": "SoftwareSourceCode", name: p.name, description: p.description ?? undefined, codeRepository: p.url, url: new URL(Astro.url.pathname, Astro.site), programmingLanguage: "Blood", author: { name: p.owner, url: `https://github.com/${p.owner}` }, dateCreated: p.created, dateModified: p.pushed }}>
   <header class="top wrap"><a class="mark mark-small" href="/">Bloodawesome</a></header>
   <main class="wrap project">
     <div class="show"><Cover project={p} eager natural /></div>

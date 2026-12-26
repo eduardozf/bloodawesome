@@ -11,7 +11,11 @@ pnpm refresh   # fetch projects and covers again; needs `gh auth login` or GITHU
 
 ## Publishing
 
-`.github/workflows/publish.yml` publishes to Cloudflare Pages on every push to `main`. Once a day it also runs `pnpm refresh` and commits what changed. Run it by hand from the Actions tab to do the same right away. It needs the `CLOUDFLARE_API_TOKEN` secret (permission: Cloudflare Pages, Edit) and the `CLOUDFLARE_ACCOUNT_ID` variable.
+`.github/workflows/publish.yml` publishes to Cloudflare Pages on every push to `main`. Every six hours it also runs `pnpm refresh` and commits what changed. Run it by hand from the Actions tab to do the same right away. It needs the `CLOUDFLARE_API_TOKEN` secret (permission: Cloudflare Pages, Edit) and the `CLOUDFLARE_ACCOUNT_ID` variable.
+
+## For agents
+
+The build also writes `/llms.txt` (start here), `/projects.md` (everything on one page), `/c/<category>.md`, `/p/<owner>/<name>.md`, `/projects.json` and `/sitemap.xml`. They come from the same data as the pages, so they never drift.
 
 ## Data
 
@@ -19,6 +23,8 @@ pnpm refresh   # fetch projects and covers again; needs `gh auth login` or GITHU
 
 - `data/include.json`: add a repository that misses those rules, with its category.
 - `data/overrides.json`: hide a project, drop its picture, or correct its category.
+
+A refresh only reads the README of projects that changed. `FULL=1 pnpm refresh` reads them all.
 
 Repositories come from [Blood Watch](https://github.com/anomalyco/blood-watch) (MIT) and [neiii/awesome-blood](https://github.com/neiii/awesome-blood) (CC0). Covers are resized copies of pictures from each project's README or GitHub social preview, and belong to those projects.
 

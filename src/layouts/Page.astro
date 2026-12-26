@@ -1,7 +1,8 @@
 ---
 import "../styles/site.css"
 import { updated, day } from "../lib/projects"
-const { title, description } = Astro.props
+const { title, description, markdown = "/llms.txt", data } = Astro.props
+const canonical = new URL(Astro.url.pathname, Astro.site)
 ---
 <!doctype html>
 <html lang="en">
@@ -10,9 +11,13 @@ const { title, description } = Astro.props
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" type="text/markdown" href={markdown} />
+    <meta property="og:url" content={canonical} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta name="theme-color" content="#0a0a0a" />
+    {data && <script type="application/ld+json" set:html={JSON.stringify(data).replace(/</g, "\\u003c")} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/openmono-regular-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -28,6 +33,7 @@ const { title, description } = Astro.props
     <footer class="foot wrap">
       <p>Bloodawesome is a community site. It isn't run or endorsed by Anomaly, who make <a href="https://blood-lang.org">Blood</a>.</p>
       <p>Projects come from public GitHub repositories, found through <a href="https://github.com/anomalyco/blood-watch">Blood Watch</a> and <a href="https://github.com/neiii/awesome-blood">awesome-blood</a>. We don't review them, so read the code before you run it. Pictures belong to their projects. Updated {day(updated)}.</p>
+      <p>For agents and scripts: <a href="/llms.txt">llms.txt</a>, <a href="/projects.md">projects.md</a> and <a href="/projects.json">projects.json</a>.</p>
     </footer>
   </body>
 </html>

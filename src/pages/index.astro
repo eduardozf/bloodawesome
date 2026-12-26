@@ -1,0 +1,43 @@
+---
+import Page from "../layouts/Page.astro"
+import Card from "../components/Card.astro"
+import { categories, count, href, projects } from "../lib/projects"
+const drops = projects.slice(0, 150).map(p => [p.name, p.owner, p.stars, p.category, href(p)])
+const total = (c: string) => projects.filter(p => p.category === c).length
+---
+<Page title="Bloodawesome: projects built with Blood" description={`Browse ${count(projects.length)} apps, games, tools and libraries written in the Blood programming language.`}>
+  <header class="hero">
+    <div class="wrap">
+      <h1 class="mark">Bloodawesome</h1>
+      <p class="lede">{count(projects.length)} things people are building with the Blood programming language. <span>Each drop is a project. More stars, bigger drop.</span></p>
+    </div>
+    <div class="pool" id="pool" aria-hidden="true">
+      <div class="liquid"><canvas></canvas></div>
+      <canvas class="names"></canvas>
+      <div class="tip" hidden></div>
+    </div>
+  </header>
+  <main>
+    <form class="bar" id="bar" role="search">
+      <div class="wrap bar-in">
+        <label class="find"><span class="sr">Search projects</span><input type="search" name="q" placeholder="Search projects" autocomplete="off" /></label>
+        <div class="cats" role="group" aria-label="Category">
+          <button type="button" data-cat="" aria-pressed="true">All</button>
+          {categories.map(([id, name]) => <button type="button" data-cat={id} aria-pressed="false">{name}<small>{total(id)}</small></button>)}
+        </div>
+        <label class="sort"><span class="sr">Sort by</span>
+          <select name="s"><option value="s">Most stars</option><option value="n">Newest</option><option value="u">Recently updated</option></select>
+        </label>
+      </div>
+    </form>
+    <div class="wrap">
+      <p class="sr" id="status" role="status"></p>
+      <ul class="wall" id="wall">{projects.map((p, i) => <Card project={p} eager={i < 6} />)}</ul>
+      <div class="none" id="none" hidden><p>No project matches that search.</p><button type="button" id="clear">Show all projects</button></div>
+    </div>
+  </main>
+  <script type="application/json" id="drops" set:html={JSON.stringify(drops).replace(/</g, "\\u003c")} />
+  <script>
+    import "../scripts/browse"
+  </script>
+</Page>

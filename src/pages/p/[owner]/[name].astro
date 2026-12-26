@@ -1,0 +1,48 @@
+---
+import Page from "../../../layouts/Page.astro"
+import Card from "../../../components/Card.astro"
+import Cover from "../../../components/Cover.astro"
+import { categoryName, count, day, projects, type Project } from "../../../lib/projects"
+export function getStaticPaths() {
+  return projects.map(project => ({ params: { owner: project.owner, name: project.name }, props: { project } }))
+}
+const p = Astro.props.project as Project
+const others = projects.filter(o => o.id !== p.id)
+const same = [...others.filter(o => o.owner === p.owner).slice(0, 2), ...others.filter(o => o.owner !== p.owner && o.category === p.category && o.cover)].slice(0, 6)
+const facts = [
+  ["Stars", count(p.stars)],
+  p.lines != null && ["Lines of Blood", count(p.lines)],
+  p.share != null && ["Share of the code", `${Math.max(1, Math.round(p.share * 100))}% Blood`],
+  p.release && ["Latest release", p.release],
+  ["Last push", day(p.pushed)],
+  ["Started", day(p.created)],
+  ["License", p.license ?? "None found"],
+].filter(Boolean) as [string, string][]
+---
+<Page title={`${p.name} by ${p.owner} | Bloodawesome`} description={p.description ?? `${p.name}, a project written in Blood.`}>
+  <header class="top wrap"><a class="mark mark-small" href="/">Bloodawesome</a></header>
+  <main class="wrap project">
+    <div class="show"><Cover project={p} eager natural /></div>
+    <div class="about">
+      <h1>{p.name}</h1>
+      <p class="by">by <a href={`https://github.com/${p.owner}`}>{p.owner}</a> in <a href={`/?c=${p.category}`}>{categoryName(p.category)}</a></p>
+      {p.description && <p class="long">{p.description}</p>}
+      <div class="go">
+        {p.home && <a class="stamp" href={p.home} target="_blank" rel="nofollow ugc noopener">Open website<span class="sr"> (opens in a new tab)</span></a>}
+        <a class:list={[p.home ? "plain" : "stamp"]} href={p.url} target="_blank" rel="noopener">View on GitHub<span class="sr"> (opens in a new tab)</span></a>
+      </div>
+      <button type="button" class="clone" data-copy={`git clone ${p.url}.git`}><code>git clone {p.url}.git</code><span aria-live="polite">Copy</span></button>
+      <dl>{facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    </div>
+  </main>
+  {same.length > 0 && <section class="wrap more"><h2>More like this</h2><ul class="wall">{same.map(o => <Card project={o} />)}</ul></section>}
+  <script>
+    const button = document.querySelector<HTMLButtonElement>(".clone")!
+    const label = button.querySelector("span")!
+    button.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(button.dataset.copy!); label.textContent = "Copied" }
+      catch { getSelection()?.selectAllChildren(button.querySelector("code")!); label.textContent = "Press Ctrl+C" }
+      setTimeout(() => (label.textContent = "Copy"), 2000)
+    })
+  </script>
+</Page>

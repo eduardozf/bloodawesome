@@ -1,0 +1,121 @@
+@font-face { font-family: Anton; src: url(/fonts/anton.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: "Open Mono"; font-weight: 400; src: url(/fonts/openmono-regular-latin.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: "Open Mono"; font-weight: 400; src: url(/fonts/openmono-regular-rest.woff2) format("woff2"); font-display: swap; unicode-range: U+0180-03FF, U+2100-2121, U+2124-218B, U+2700-27BF, U+2B00-2BFF }
+@font-face { font-family: "Open Mono"; font-weight: 500 700; src: url(/fonts/openmono-bold-latin.woff2) format("woff2"); font-display: swap }
+
+:root {
+  color-scheme: dark;
+  --ground: #0a0a0a; --plate: #171313; --rule: #3a2f30;
+  --red: #dc1f3a; --red-text: #f4475f; --ink: #f2f2f2; --ink-2: #a39c9c;
+  --gutter: clamp(16px, 4vw, 48px);
+}
+* { box-sizing: border-box; margin: 0 }
+html { background: var(--ground); scrollbar-color: var(--rule) var(--ground) }
+body { color: var(--ink); font: 400 15px/1.6 "Open Mono", ui-monospace, Menlo, monospace; -webkit-font-smoothing: antialiased }
+[hidden] { display: none !important }
+a { color: inherit }
+button, input, select { font: inherit; color: inherit }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
+::selection { background: var(--red); color: var(--ground) }
+.wrap { width: 100%; max-width: 1680px; margin-inline: auto; padding-inline: var(--gutter) }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+.mark { color: var(--red); font: 400 min(18.4vw, 330px)/1.04 Anton, Impact, sans-serif; text-transform: uppercase; filter: url(#ink); white-space: nowrap }
+.hero .mark { font-size: min(calc((100vw - 2 * var(--gutter)) / 6.03), 262px); margin-left: -.02em; padding-top: .1em }
+.mark-small { display: inline-block; font-size: 34px; text-decoration: none; filter: none }
+.lede { margin-top: 14px; font-size: clamp(15px, 1.2vw, 18px) }
+.lede span { color: var(--ink-2) }
+
+.pool { position: relative; height: clamp(250px, 40vh, 430px); overflow: hidden }
+.pool canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+/* White shapes, blurred and sharpened until they run together, then dyed red. */
+.liquid { position: absolute; inset: 0; isolation: isolate; mix-blend-mode: lighten }
+/* The blur would drag the canvas edge into view, so the canvas is larger than the pool. */
+.liquid canvas { inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); filter: blur(5px) contrast(22) }
+.liquid::after { content: ""; position: absolute; inset: 0; background: var(--red); mix-blend-mode: multiply }
+.tip { position: absolute; translate: -50% -100%; padding: 3px 9px; background: var(--ink); color: var(--ground); font-size: 13px; white-space: nowrap; pointer-events: none }
+
+.bar { position: sticky; top: 0; z-index: 2; background: var(--red); color: var(--ground) }
+.bar-in { display: flex; align-items: center; gap: 12px 16px; min-height: 60px }
+.bar :focus-visible { outline-color: var(--ground); outline-offset: 2px }
+.find { flex: 0 1 210px }
+.find input { width: 100%; height: 40px; padding: 0 12px; border: 0; border-radius: 0; background: var(--ground); color: var(--ink) }
+.find input::placeholder { color: var(--ink-2); opacity: 1 }
+.find input:focus-visible { outline-color: var(--ink) }
+.cats { flex: 1; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; padding: 4px }
+.cats button { flex: none; height: 36px; padding: 0 8px; border: 0; background: none; font-weight: 700; font-size: 14px; cursor: pointer }
+.cats button:hover { box-shadow: inset 0 -2px var(--ground) }
+.cats button[aria-pressed=true] { background: var(--ground); color: var(--ink) }
+.cats small { margin-left: 6px; font-size: 12px; font-weight: 400 }
+.sort select { height: 40px; padding: 0 8px; border: 2px solid var(--ground); border-radius: 0; background: var(--red); color: var(--ground); font-weight: 700; font-size: 14px; cursor: pointer }
+.sort option { background: var(--ground); color: var(--ink) }
+
+.wall { --row: 230px; display: flex; flex-wrap: wrap; gap: 40px 20px; padding: 32px 0 0; list-style: none }
+/* Keeps the last row from stretching. */
+.wall::after { content: ""; flex: 999 1 0 }
+.card { flex: var(--shape) 1 calc(var(--shape) * var(--row)); max-width: calc(var(--shape) * var(--row) * 1.75); min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 330px }
+.card a { display: block; text-decoration: none }
+.card a:focus-visible { outline-offset: -2px }
+.cover { display: block; position: relative; overflow: hidden; background: var(--plate); container-type: size }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover }
+.card-head { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px }
+.card-head strong { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; line-height: 1.4 }
+.card a:hover strong { background: var(--red); color: var(--ground); box-shadow: 0 0 0 3px var(--red) }
+.stars { flex: none; color: var(--red-text) }
+.stars i { font-style: normal; margin-left: 4px }
+.owner { display: block; color: var(--ink-2); font-size: 14px }
+.desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 6px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere }
+
+/* Printed covers for projects without a picture. */
+.plate { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; color: var(--red); font: 400 min(58cqh, calc(180cqw / var(--n)))/1 Anton, Impact, sans-serif; white-space: nowrap }
+.plate span { position: relative }
+.plate-1 { background: var(--red); color: var(--ground) }
+.plate-2 { background: repeating-linear-gradient(135deg, #2b1115 0 2px, transparent 2px 7px) }
+.plate-3 { background: radial-gradient(circle, #6d1522 1.4px, transparent 1.8px) 0 0 / 8px 8px }
+.plate-3 { font-size: min(44cqh, calc(140cqw / var(--n))) }
+.plate-3 span { background: var(--red); color: var(--ground); padding: .06em .14em .1em }
+
+.none { padding: 80px 0; }
+.none button { margin-top: 16px }
+.none button, .stamp { display: inline-block; padding: 9px 16px; border: 0; background: var(--red); color: var(--ground); font-weight: 700; text-decoration: none; cursor: pointer }
+.none button:hover, .stamp:hover { background: var(--ink) }
+
+.top { padding-block: 20px }
+.project { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); gap: 32px clamp(32px, 4vw, 72px); align-items: start; padding-top: 12px }
+.show .cover { max-height: 76vh; width: 100% }
+.show .cover img { object-fit: contain }
+.about h1 { font: 400 clamp(38px, 4.4vw, 76px)/1.08 Anton, Impact, sans-serif; overflow-wrap: anywhere }
+.by { margin-top: 10px; color: var(--ink-2) }
+.by a, .foot a, .lost a { color: var(--red-text); text-underline-offset: 3px }
+.long { margin-top: 20px; max-width: 62ch; font-size: 17px; overflow-wrap: anywhere }
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 28px }
+.plain { color: var(--red-text); text-underline-offset: 4px }
+.clone { display: flex; justify-content: space-between; gap: 16px; width: 100%; margin-top: 20px; padding: 12px 14px; border: 0; background: var(--plate); text-align: left; cursor: pointer }
+.clone code { font: inherit; font-size: 14px; overflow-wrap: anywhere }
+.clone span { flex: none; color: var(--red-text) }
+dl { margin-top: 28px }
+dl div { display: flex; justify-content: space-between; gap: 24px; padding: 7px 0 }
+dt { color: var(--ink-2) }
+dd { text-align: right; overflow-wrap: anywhere }
+.more { padding-top: 72px }
+.more h2 { font: 400 34px/1.2 Anton, Impact, sans-serif }
+.more .wall { padding-top: 20px }
+.lost { min-height: 60vh; padding-block: 18vh }
+.lost h1 { font: 400 clamp(38px, 6vw, 88px)/1.1 Anton, Impact, sans-serif; color: var(--red); margin-bottom: 16px }
+.foot { margin-top: 96px; padding-bottom: 48px; color: var(--ink-2); font-size: 14px }
+.foot p { max-width: 78ch; margin-top: 12px }
+
+@media (max-width: 1430px) {
+  .bar-in { flex-wrap: wrap; padding-block: 10px }
+  .find { flex: 1 }
+  .cats { order: 3; flex: 1 0 100%; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter) }
+}
+@media (max-width: 860px) { .project { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 600px) {
+  .pool { height: 300px }
+  .find input { font-size: 16px }
+  .bar-in { column-gap: 10px }
+  .sort select { width: 150px }
+  .wall { gap: 32px 16px }
+  .card { flex: 1 1 100%; max-width: none }
+}

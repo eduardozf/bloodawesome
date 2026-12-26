@@ -1,0 +1,10 @@
+---
+import { plate, shape, type Project } from "../lib/projects"
+const { project: p, eager = false, natural = false } = Astro.props as { project: Project; eager?: boolean; natural?: boolean }
+const ratio = natural && p.cover ? p.cover.width / p.cover.height : shape(p)
+---
+<span class="cover" style={`aspect-ratio:${ratio.toFixed(3)}`}>
+  {p.cover
+    ? <img src={`/covers/${p.cover.file}`} width={p.cover.width} height={p.cover.height} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />
+    : <span class:list={["plate", `plate-${plate(p)}`]} style={`--n:${Math.max(4, p.name.length)}`} aria-hidden="true"><span>{p.name}</span></span>}
+</span>

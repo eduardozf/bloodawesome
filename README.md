@@ -43,6 +43,10 @@ Most projects show up by themselves within a few hours. A repository gets in whe
 
 Missing, or in the wrong category? [Open an issue](https://github.com/eduardozf/bloodawesome/issues/new?template=project.yml), or send a pull request that edits [`data/include.json`](data/include.json) or [`data/overrides.json`](data/overrides.json).
 
+Choose the category that describes the project's main purpose in its README. [Media](https://bloodawesome.pages.dev/?c=media) covers video, audio, photography and screen capture. [Graphics](https://bloodawesome.pages.dev/?c=graphics) covers drawing, rendering, 3D modeling and CAD. [Systems](https://bloodawesome.pages.dev/?c=systems) covers operating systems, window managers and hardware utilities. A command-line video renderer belongs in Media, and a 3D game engine belongs in Games.
+
+For a project already in `data/include.json`, change its category there. For other listed projects, add the full `owner/repository` to the `category` map in `data/overrides.json`. Both files take precedence over [automatic classification](scripts/categorize.mjs) on every refresh.
+
 ## For agents and scripts
 
 | Address | What you get |
@@ -82,6 +86,7 @@ You need Node 22.12 or newer and [pnpm](https://pnpm.io).
 ```sh
 pnpm install
 pnpm dev       # local site
+pnpm test      # check category rules and manual choices
 pnpm build     # static site in dist/
 pnpm refresh   # fetch projects again; needs `gh auth login` or GITHUB_TOKEN
 ```

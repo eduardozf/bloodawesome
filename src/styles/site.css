@@ -42,7 +42,7 @@ button, input, select { font: inherit; color: inherit }
 .find input { width: 100%; height: 40px; padding: 0 12px; border: 0; border-radius: 0; background: var(--ground); color: var(--ink) }
 .find input::placeholder { color: var(--ink-2); opacity: 1 }
 .find input:focus-visible { outline-color: var(--ink) }
-.cats { flex: 1; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; padding: 4px }
+.cats { position: relative; flex: 1; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; padding: 4px }
 .cats button { flex: none; height: 36px; padding: 0 8px; border: 0; background: none; font-weight: 700; font-size: 14px; cursor: pointer }
 .cats button:hover { box-shadow: inset 0 -2px var(--ground) }
 .cats button[aria-pressed=true] { background: var(--ground); color: var(--ink) }
@@ -105,7 +105,11 @@ dd { text-align: right; overflow-wrap: anywhere }
 .foot { margin-top: 96px; padding-bottom: 48px; color: var(--ink-2); font-size: 14px }
 .foot p { max-width: 78ch; margin-top: 12px }
 
-@media (max-width: 1430px) {
+@media (min-width: 1621px) {
+  .cats button { padding-inline: 5px }
+  .cats small { margin-left: 4px }
+}
+@media (max-width: 1620px) {
   .bar-in { flex-wrap: wrap; padding-block: 10px }
   .find { flex: 1 }
   .cats { order: 3; flex: 1 0 100%; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter) }

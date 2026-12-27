@@ -25,7 +25,7 @@ body:
     attributes:
       label: Category
       description: Only if you're adding or moving it.
-      options: [Apps, Games, AI, Terminal, Dev tools, Web, Data, Libraries, Learn, Other]
+      options: [Apps, Games, Media, Graphics, AI, Terminal, Dev tools, Systems, Web, Data, Libraries, Learn, Other]
   - type: textarea
     id: notes
     attributes:

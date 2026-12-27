@@ -5,7 +5,7 @@ import { categories, count, href, projects, updated } from "../lib/projects"
 const drops = projects.slice(0, 150).map(p => [p.name, p.owner, p.stars, p.category, href(p)])
 const total = (c: string) => projects.filter(p => p.category === c).length
 ---
-<Page title="Bloodawesome: projects built with Blood" description={`Browse ${count(projects.length)} apps, games, tools and libraries written in the Blood programming language.`}
+<Page title="Bloodawesome: projects built with Blood" description={`Browse ${count(projects.length)} Blood projects, from games and video editors to developer tools and operating systems.`}
   data={{ "@context": "https://schema.org", "@type": "CollectionPage", name: "Bloodawesome", url: Astro.site, description: "Projects written in the Blood programming language", dateModified: updated }}>
   <header class="hero">
     <div class="wrap">

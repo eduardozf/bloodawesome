@@ -40,18 +40,26 @@ function toTop() {
   const y = bar.offsetTop
   if (scrollY > y) scrollTo({ top: y, behavior: "instant" })
 }
+function selectCategory(button: HTMLButtonElement) {
+  category = button.dataset.cat!
+  // Reveal off-screen filters without moving the page vertically.
+  const row = button.parentElement!
+  if (button.offsetLeft < row.scrollLeft || button.offsetLeft + button.offsetWidth > row.scrollLeft + row.clientWidth) {
+    row.scrollLeft = button.offsetLeft - (row.clientWidth - button.offsetWidth) / 2
+  }
+}
 function restore() {
   const url = new URLSearchParams(location.search)
   search.value = url.get("q") ?? ""
-  category = buttons.some(b => b.dataset.cat === url.get("c")) ? url.get("c")! : ""
+  selectCategory(buttons.find(b => b.dataset.cat === url.get("c")) ?? buttons[0])
   sort.value = ["n", "u"].includes(url.get("s") ?? "") ? url.get("s")! : "s"
   apply(false)
 }
 bar.addEventListener("submit", e => e.preventDefault())
 search.addEventListener("input", () => { apply(); toTop() })
 sort.addEventListener("change", () => { apply(); toTop() })
-for (const b of buttons) b.addEventListener("click", () => { category = b.dataset.cat!; apply(); toTop() })
-$("#clear").addEventListener("click", () => { search.value = ""; category = ""; apply(); search.focus() })
+for (const b of buttons) b.addEventListener("click", () => { selectCategory(b); apply(); toTop() })
+$("#clear").addEventListener("click", () => { search.value = ""; selectCategory(buttons[0]); apply(); search.focus() })
 addEventListener("keydown", e => {
   if (e.key === "/" && !(e.target as Element).closest?.("input,select,textarea")) { e.preventDefault(); search.focus() }
 })

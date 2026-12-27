@@ -10,8 +10,9 @@ export const projects = data.projects as Project[]
 export const updated = data.updated
 
 export const categories: [string, string][] = [
-  ["apps", "Apps"], ["games", "Games"], ["ai", "AI"], ["cli", "Terminal"], ["devtools", "Dev tools"],
-  ["web", "Web"], ["data", "Data"], ["libraries", "Libraries"], ["learn", "Learn"], ["experiments", "Other"],
+  ["apps", "Apps"], ["games", "Games"], ["media", "Media"], ["graphics", "Graphics"], ["ai", "AI"],
+  ["cli", "Terminal"], ["devtools", "Dev tools"], ["systems", "Systems"], ["web", "Web"],
+  ["data", "Data"], ["libraries", "Libraries"], ["learn", "Learn"], ["experiments", "Other"],
 ]
 export const categoryName = (id: string) => categories.find(c => c[0] === id)?.[1] ?? "Other"
 export const href = (p: Project) => `/p/${p.id}/`
